@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXA — Guided Voice Job Matcher</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #fff9f3;
+      color: #1c1626;
+      background-image:
+        radial-gradient(circle at 10% 10%, rgba(255, 194, 173, 0.55) 0%, transparent 42%),
+        radial-gradient(circle at 90% 12%, rgba(168, 240, 212, 0.55) 0%, transparent 44%),
+        radial-gradient(circle at 86% 86%, rgba(217, 204, 255, 0.58) 0%, transparent 46%),
+        radial-gradient(circle at 14% 86%, rgba(255, 236, 179, 0.55) 0%, transparent 44%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .bg-objects-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(-5deg); }
+      50% { transform: translateY(-14px) rotate(4deg); }
+    }
+
+    @keyframes floatReverse {
+      0%, 100% { transform: translateY(0px) rotate(5deg); }
+      50% { transform: translateY(14px) rotate(-4deg); }
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.45; transform: scale(0.9); }
+      50% { opacity: 0.95; transform: scale(1.12); }
+    }
+
+    .cute-object {
+      position: absolute;
+      filter: drop-shadow(0 14px 22px rgba(45, 30, 62, 0.11));
+    }
+    .obj-float-1 { animation: floatSlow 6.8s ease-in-out infinite; }
+    .obj-float-2 { animation: floatReverse 7.6s ease-in-out infinite; }
+    .obj-float-3 { animation: floatSlow 8.4s ease-in-out infinite 1s; }
+    .obj-sparkle { animation: twinkle 4.2s ease-in-out infinite; }
+
+    .pastel-panel {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 20px 45px rgba(72, 52, 94, 0.08);
+    }
+
+    .role-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid rgba(28, 22, 38, 0.08);
+      box-shadow: 0 12px 26px rgba(72, 52, 94, 0.07);
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="bg-objects-layer" aria-hidden="true">
+    <svg class="cute-object obj-float-1 w-24 h-24" style="top: 11%; left: 4%;" viewBox="0 0 120 120" fill="none">
+      <circle cx="60" cy="60" r="52" fill="#FFE2D6" stroke="white" stroke-width="4" />
+      <rect x="46" y="28" width="28" height="42" rx="14" fill="#F25F4C" />
+      <path d="M36 56C36 69.2548 46.7452 80 60 80C73.2548 80 84 69.2548 84 56" stroke="#1C1626" stroke-width="5.5" stroke-linecap="round" />
+      <path d="M60 80V92M48 92H72" stroke="#1C1626" stroke-width="5.5" stroke-linecap="round" />
+    </svg>
+
+    <svg class="cute-object obj-float-2 w-24 h-24" style="top: 15%; right: 4.5%;" viewBox="0 0 120 120" fill="none">
+      <circle cx="60" cy="60" r="52" fill="#DDF7EC" stroke="white" stroke-width="4" />
+      <path d="M44 42L78 76M76 42L42 76" stroke="#1C1626" stroke-width="5.5" stroke-linecap="round" />
+      <circle cx="40" cy="40" r="10" fill="#34D399" stroke="#1C1626" stroke-width="4.5" />
+      <circle cx="80" cy="40" r="10" fill="#34D399" stroke="#1C1626" stroke-width="4.5" />
+    </svg>
+
+    <svg class="cute-object obj-float-3 w-24 h-24" style="bottom: 14%; left: 5%;" viewBox="0 0 120 120" fill="none">
+      <circle cx="60" cy="60" r="52" fill="#EAE3FF" stroke="white" stroke-width="4" />
+      <path d="M38 44H76V66C76 76.4934 67.4934 85 57 85C46.5066 85 38 76.4934 38 66V44Z" fill="#8B5CF6" stroke="#1C1626" stroke-width="4.5" />
+      <path d="M76 50H83C87.4183 50 91 53.5817 91 58C91 62.4183 87.4183 66 83 66H76" stroke="#1C1626" stroke-width="4.5" stroke-linecap="round" />
+    </svg>
+
+    <svg class="cute-object obj-float-1 w-24 h-24" style="bottom: 12%; right: 5%;" viewBox="0 0 120 120" fill="none">
+      <circle cx="60" cy="60" r="52" fill="#FFF1C9" stroke="white" stroke-width="4" />
+      <path d="M60 28C46.7452 28 36 38.7452 36 52C36 69.5 60 92 60 92C60 92 84 69.5 84 52C84 38.7452 73.2548 28 60 28Z" fill="#FBBF24" stroke="#1C1626" stroke-width="4.5" />
+      <circle cx="60" cy="51" r="10" fill="white" stroke="#1C1626" stroke-width="4" />
+    </svg>
+
+    <svg class="cute-object obj-float-2 hidden md:block w-20 h-20" style="top: 48%; left: 2.5%;" viewBox="0 0 100 100" fill="none">
+      <circle cx="50" cy="50" r="42" fill="#DCF1FF" stroke="white" stroke-width="3.5" />
+      <circle cx="50" cy="50" r="14" fill="#38BDF8" stroke="#1C1626" stroke-width="4" />
+    </svg>
+
+    <svg class="cute-object obj-float-3 hidden md:block w-20 h-20" style="top: 49%; right: 2.5%;" viewBox="0 0 100 100" fill="none">
+      <circle cx="50" cy="50" r="42" fill="#FFE0EC" stroke="white" stroke-width="3.5" />
+      <path d="M32 50H68M50 32V68" stroke="#EC4899" stroke-width="5.5" stroke-linecap="round" />
+    </svg>
+
+    <svg class="cute-object obj-sparkle w-8 h-8" style="top: 9%; left: 28%;" viewBox="0 0 40 40" fill="none">
+      <path d="M20 2L24 16L38 20L24 24L20 38L16 24L2 20L16 16L20 2Z" fill="#F59E0B" />
+    </svg>
+    <svg class="cute-object obj-sparkle w-7 h-7" style="top: 32%; right: 22%; animation-delay: 1.4s;" viewBox="0 0 40 40" fill="none">
+      <path d="M20 2L24 16L38 20L24 24L20 38L16 24L2 20L16 16L20 2Z" fill="#10B981" />
+    </svg>
+  </div>
+
+  <div id="splashScreen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0c090d] text-[#f7f3ee] transition-opacity duration-500">
+    <div id="splashLogo" class="flex flex-col items-center text-center px-6">
+      <div class="w-24 h-24 rounded-[28px] bg-gradient-to-br from-[#f25f4c] to-[#8c2314] flex items-center justify-center shadow-2xl mb-4 animate-bounce">
+        <span class="text-4xl font-black text-white">N</span>
+      </div>
+      <div class="text-5xl font-black tracking-[0.2em]">NEXA</div>
+      <p class="text-xs uppercase tracking-widest text-[#bef264] mt-2 font-bold">Voice-First Talent Engine</p>
+      <button id="skipSplashBtn" type="button" class="mt-6 text-xs text-[#a69ea8] underline cursor-pointer">
+        Enter App →
+      </button>
+    </div>
+  </div>
+
+  <div class="relative z-10 max-w-4xl mx-auto px-4 py-8 sm:py-10">
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-8">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-[#f25f4c] text-white font-black text-lg flex items-center justify-center">
+          N
+        </div>
+        <div>
+          <span class="font-extrabold text-xl tracking-tight">NEXA</span>
+          <span class="ml-2 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#ddf7ec] text-[#148660]">
+            Voice AI Job Matcher
+          </span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          id="replayIntroBtn"
+          type="button"
+          class="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-white text-[#1c1626] border border-[#1c1626]/10 cursor-pointer"
+        >
+          ✦ Logo Intro
+        </button>
+        <button
+          id="resetChatBtn"
+          type="button"
+          class="hidden text-xs font-semibold px-3.5 py-1.5 rounded-full bg-[#ffe2d6] text-[#b93b2a] cursor-pointer"
+        >
+          ↻ New Chat
+        </button>
+        <div id="statusBadge" class="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-white text-[#5d546b] border border-[#1c1626]/10">
+          Standby
+        </div>
+      </div>
+    </header>
+
+    <section class="text-center max-w-2xl mx-auto mb-7">
+      <h1 class="text-3xl sm:text-5xl font-black tracking-tight leading-tight mb-2">
+        Say what you do.
+        <span class="block text-[#f25f4c]">NEXA guides the rest by voice.</span>
+      </h1>
+      <p class="text-sm sm:text-base text-[#5d546b]">
+        Tap the mic and speak in Telugu, Hindi, or English—NEXA asks for experience, expected pay, and area.
+      </p>
+    </section>
+
+    <section class="pastel-panel rounded-[28px] p-6 sm:p-8 max-w-2xl mx-auto mb-8">
+      <div class="flex items-center justify-center gap-2 mb-6">
+        <span class="text-xs font-semibold text-[#5d546b]">Speaking in:</span>
+        <select
+          id="voiceLangSelect"
+          class="rounded-full bg-[#ffe2d6] text-[#1c1626] text-xs font-bold px-4 py-1.5 border border-[#f25f4c]/25 cursor-pointer"
+        >
+          <option value="te-IN">తెలుగు — Telugu (te-IN)</option>
+          <option value="hi-IN">हिन्दी — Hindi (hi-IN)</option>
+          <option value="en-IN" selected>English — Indian English (en-IN)</option>
+          <option value="ta-IN">தமிழ் — Tamil (ta-IN)</option>
+          <option value="kn-IN">ಕನ್ನಡ — Kannada (kn-IN)</option>
+          <option value="mr-IN">मराठी — Marathi (mr-IN)</option>
+        </select>
+      </div>
+
+      <div class="flex flex-col items-center justify-center mb-7">
+        <button
+          id="micBtn"
+          type="button"
+          class="w-20 h-20 rounded-full bg-[#f25f4c] hover:bg-[#e14d3a] text-white flex items-center justify-center shadow-lg transition cursor-pointer mb-3"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+          </svg>
+        </button>
+        <p id="micLabel" class="text-sm font-bold text-[#1c1626]">Tap mic to speak (tap again to send)</p>
+        <p id="micHint" class="text-xs text-[#5d546b] mt-1">Speak your role clearly or type your answer below</p>
+      </div>
+
+      <form id="matchForm" class="flex flex-col sm:flex-row gap-3">
+        <input
+          id="queryInput"
+          type="text"
+          autocomplete="off"
+          placeholder="Spoken words or answer appears here..."
+          class="flex-1 rounded-2xl bg-white border border-[#1c1626]/15 px-4 py-3 text-sm focus:outline-none focus:border-[#f25f4c]"
+        />
+        <button
+          id="submitBtn"
+          type="submit"
+          class="rounded-2xl bg-[#1c1626] hover:bg-[#312742] text-[#fff1c9] font-bold px-6 py-3 text-sm cursor-pointer"
+        >
+          Send Answer →
+        </button>
+      </form>
+    </section>
+
+    <section id="resultsSection" class="hidden space-y-5">
+      <div class="pastel-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-[#f25f4c] font-extrabold mb-0.5">You Said</div>
+          <div id="heardText" class="font-semibold text-sm sm:text-base"></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="replayBtn"
+            type="button"
+            class="text-xs font-bold px-3.5 py-2 rounded-xl bg-[#ddf7ec] text-[#148660] cursor-pointer"
+          >
+            🔊 Replay Voice
+          </button>
+          <button
+            id="resultsResetChatBtn"
+            type="button"
+            class="text-xs font-bold px-3.5 py-2 rounded-xl bg-[#ffe2d6] text-[#b93b2a] cursor-pointer"
+          >
+            ↻ New Chat
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="pastel-panel rounded-2xl p-5">
+          <div id="langBadge" class="inline-block text-[11px] uppercase font-bold px-2.5 py-1 rounded-full bg-[#ffe2d6] text-[#b93b2a] mb-2">
+            NEXA Reply
+          </div>
+          <p id="regionalReply" class="text-sm sm:text-base font-medium leading-relaxed"></p>
+        </div>
+
+        <div class="pastel-panel rounded-2xl p-5">
+          <div class="inline-block text-[11px] uppercase font-bold px-2.5 py-1 rounded-full bg-[#ddf7ec] text-[#148660] mb-2">
+            Status &amp; Summary
+          </div>
+          <p id="englishReply" class="text-sm sm:text-base leading-relaxed"></p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="pastel-panel rounded-2xl p-4">
+          <div class="text-xs text-[#5d546b]">Role</div>
+          <div id="profRole" class="font-extrabold text-sm mt-1"></div>
+        </div>
+        <div class="pastel-panel rounded-2xl p-4">
+          <div class="text-xs text-[#5d546b]">Experience</div>
+          <div id="profExp" class="font-extrabold text-sm mt-1"></div>
+        </div>
+        <div class="pastel-panel rounded-2xl p-4">
+          <div class="text-xs text-[#5d546b]">Expected Pay</div>
+          <div id="profPay" class="font-extrabold text-[#b93b2a] text-sm mt-1"></div>
+        </div>
+        <div class="pastel-panel rounded-2xl p-4">
+          <div class="text-xs text-[#5d546b]">Area</div>
+          <div id="profArea" class="font-extrabold text-[#148660] text-sm mt-1"></div>
+        </div>
+      </div>
+
+      <div id="jobsContainer" class="hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-lg font-black">Matched Openings</h2>
+          <span id="matchCount" class="text-xs text-[#5d546b]"></span>
+        </div>
+        <div id="jobsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+        <div class="mt-5 flex justify-center">
+          <button
+            id="bottomResetChatBtn"
+            type="button"
+            class="text-xs font-bold px-5 py-2.5 rounded-2xl bg-[#ffe2d6] hover:bg-[#ffd2c0] text-[#b93b2a] cursor-pointer"
+          >
+            ↻ Start New Search
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <audio id="replyAudio"></audio>
+
+  <script>
+    const splashScreen = document.getElementById("splashScreen");
+    const skipSplashBtn = document.getElementById("skipSplashBtn");
+    const replayIntroBtn = document.getElementById("replayIntroBtn");
+
+    function showLogoIntro() {
+      if (!splashScreen) return;
+      splashScreen.classList.remove("hidden", "opacity-0", "pointer-events-none");
+      clearTimeout(window.__nexaSplashTimer);
+      window.__nexaSplashTimer = setTimeout(() => {
+        splashScreen.classList.add("opacity-0", "pointer-events-none");
+        setTimeout(() => splashScreen.classList.add("hidden"), 500);
+      }, 2000);
+    }
+
+    if (skipSplashBtn) {
+      skipSplashBtn.addEventListener("click", () => {
+        clearTimeout(window.__nexaSplashTimer);
+        splashScreen.classList.add("opacity-0", "pointer-events-none");
+        setTimeout(() => splashScreen.classList.add("hidden"), 500);
+      });
+    }
+    if (replayIntroBtn) {
+      replayIntroBtn.addEventListener("click", showLogoIntro);
+    }
+    window.addEventListener("DOMContentLoaded", showLogoIntro);
+
+    const micBtn = document.getElementById("micBtn");
+    const micLabel = document.getElementById("micLabel");
+    const micHint = document.getElementById("micHint");
+    const voiceLangSelect = document.getElementById("voiceLangSelect");
+    const queryInput = document.getElementById("queryInput");
+    const matchForm = document.getElementById("matchForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const statusBadge = document.getElementById("statusBadge");
+    const resetChatBtn = document.getElementById("resetChatBtn");
+    const resultsResetChatBtn = document.getElementById("resultsResetChatBtn");
+    const bottomResetChatBtn = document.getElementById("bottomResetChatBtn");
+    const resultsSection = document.getElementById("resultsSection");
+    const jobsContainer = document.getElementById("jobsContainer");
+    const replayBtn = document.getElementById("replayBtn");
+    const replyAudio = document.getElementById("replyAudio");
+
+    let isRecording = false;
+    let recognition = null;
+    let liveText = "";
+    let lastLangCode = "en";
+    let lastReplyText = "";
+    let conversationState = {};
+    let isSubmitting = false;
+
+    function extractCleanSpeech(raw) {
+      return (raw || "")
+        .replace(/[^a-zA-Z\u0900-\u097F\u0C00-\u0C7F\u0B80-\u0BFF\u0C80-\u0CFF\d\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function setStatus(text, tone = "neutral") {
+      statusBadge.textContent = text;
+      if (tone === "recording") {
+        statusBadge.className = "text-xs font-bold px-3.5 py-1.5 rounded-full bg-[#ffe2d6] text-[#b93b2a]";
+      } else if (tone === "active") {
+        statusBadge.className = "text-xs font-bold px-3.5 py-1.5 rounded-full bg-[#ddf7ec] text-[#148660]";
+      } else {
+        statusBadge.className = "text-xs font-semibold px-3.5 py-1.5 rounded-full bg-white text-[#5d546b] border border-[#1c1626]/10";
+      }
+    }
+
+    function playVoice(text, langCode) {
+      replyAudio.muted = false;
+      replyAudio.volume = 1.0;
+      if (replyAudio.src) {
+        replyAudio.currentTime = 0;
+        replyAudio.play().catch(() => {
+          if (window.speechSynthesis && text) {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = langCode === "te" ? "te-IN" : langCode === "hi" ? "hi-IN" : "en-IN";
+            window.speechSynthesis.speak(u);
+          }
+        });
+      } else if (window.speechSynthesis && text) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = langCode === "te" ? "te-IN" : langCode === "hi" ? "hi-IN" : "en-IN";
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    function resetConversation() {
+      conversationState = {};
+      lastLangCode = "en";
+      lastReplyText = "";
+      liveText = "";
+      queryInput.value = "";
+      resultsSection.classList.add("hidden");
+      jobsContainer.classList.add("hidden");
+      resetChatBtn.classList.add("hidden");
+      micHint.textContent = "Speak your role clearly or type your answer below";
+      setStatus("Standby", "neutral");
+    }
+
+    replayBtn.addEventListener("click", () => {
+      playVoice(lastReplyText, lastLangCode);
+    });
+
+    resetChatBtn.addEventListener("click", resetConversation);
+    if (resultsResetChatBtn) resultsResetChatBtn.addEventListener("click", resetConversation);
+    if (bottomResetChatBtn) bottomResetChatBtn.addEventListener("click", resetConversation);
+
+    matchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = queryInput.value.trim();
+      if (!val) return;
+      sendTurn({ text: val });
+    });
+
+    function startMic() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        micHint.textContent = "Speech recognition isn't supported in this browser—try Chrome/Edge or type your answer.";
+        return;
+      }
+
+      liveText = "";
+      if (queryInput.value.trim()) {
+        liveText = queryInput.value.trim();
+      }
+
+      recognition = new SR();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = voiceLangSelect.value || "en-IN";
+
+      recognition.onresult = (event) => {
+        let finalPart = "";
+        let interimPart = "";
+        for (let i = 0; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript || "";
+          if (event.results[i].isFinal) {
+            finalPart += transcript + " ";
+          } else {
+            interimPart += transcript + " ";
+          }
+        }
+        const combined = extractCleanSpeech((finalPart + " " + interimPart).trim());
+        if (combined) {
+          liveText = combined;
+          queryInput.value = combined;
+          micHint.textContent = `Heard: "${combined}"`;
+        }
+      };
+
+      recognition.onerror = (event) => {
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          micHint.textContent = "Microphone permission blocked. Please allow mic access and try again.";
+        } else if (event.error === "no-speech") {
+          micHint.textContent = "No speech heard—speak clearly near the mic or type below.";
+        }
+      };
+
+      try {
+        recognition.start();
+        isRecording = true;
+        setStatus("Listening", "recording");
+        micLabel.textContent = "Listening... speak now, then tap mic again";
+        micHint.textContent = "Capturing voice audio...";
+      } catch (_) {
+        isRecording = false;
+        micHint.textContent = "Could not start mic—type your answer or tap again.";
+      }
+    }
+
+    async function stopMic() {
+      isRecording = false;
+      micLabel.textContent = "Tap mic to speak (tap again to send)";
+
+      if (recognition) {
+        try { recognition.stop(); } catch (_) {}
+        recognition = null;
+      }
+
+      await new Promise((r) => setTimeout(r, 250));
+
+      const clean = extractCleanSpeech(liveText || queryInput.value);
+      if (!clean) {
+        micHint.textContent = "Didn't catch words clearly—try speaking again or type your answer.";
+        setStatus("Standby", "neutral");
+        return;
+      }
+
+      queryInput.value = clean;
+      await sendTurn({ text: clean });
+    }
+
+    micBtn.addEventListener("click", () => {
+      if (!isRecording) startMic();
+      else stopMic();
+    });
+
+    async function sendTurn({ text = "" }) {
+      if (isSubmitting || !text.trim()) return;
+      isSubmitting = true;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Thinking...";
+      setStatus("NEXA replying...", "active");
+
+      try {
+        const fd = new FormData();
+        fd.append("text", text.trim());
+        fd.append("lang_hint", voiceLangSelect.value || "en-IN");
+        fd.append("prev_lang", lastLangCode || "");
+        fd.append("state_json", JSON.stringify(conversationState || {}));
+
+        const res = await fetch("/api/match", { method: "POST", body: fd });
+        const data = await res.json();
+        renderTurn(data);
+        setStatus(data.complete ? "Matches ready" : "Asking next question", "active");
+      } catch (_) {
+        setStatus("Error", "neutral");
+        micHint.textContent = "Could not reach backend—check Uvicorn terminal.";
+      } finally {
+        isSubmitting = false;
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Send Answer →";
+      }
+    }
+
+    function renderTurn(data) {
+      resultsSection.classList.remove("hidden");
+      resetChatBtn.classList.remove("hidden");
+
+      if (data.state && typeof data.state === "object") {
+        conversationState = data.state;
+      }
+
+      const heard = data.transcribed_text || "";
+      document.getElementById("heardText").textContent = `"${heard}"`;
+
+      lastLangCode = data.lang_code || "en";
+      lastReplyText = data.regional_reply || "";
+
+      document.getElementById("langBadge").textContent = data.complete
+        ? `${data.language_name || "NEXA"} • Final Match`
+        : `${data.language_name || "NEXA"} • Follow-Up Question`;
+      document.getElementById("regionalReply").textContent = lastReplyText;
+      document.getElementById("englishReply").textContent = data.english_reply || "";
+
+      const prof = data.profile || {};
+      document.getElementById("profRole").textContent = prof.role || "Pending...";
+      document.getElementById("profExp").textContent = prof.experience || "Pending...";
+      document.getElementById("profPay").textContent = prof.expected_pay || "Pending...";
+      document.getElementById("profArea").textContent = prof.location || "Pending...";
+
+      if (!data.complete) {
+        queryInput.value = "";
+        liveText = "";
+        micHint.textContent = `NEXA asked: "${lastReplyText}"`;
+        jobsContainer.classList.add("hidden");
+      } else {
+        queryInput.value = heard;
+        const jobs = Array.isArray(data.jobs) ? data.jobs : [];
+        jobsContainer.classList.remove("hidden");
+        document.getElementById("matchCount").textContent = `${jobs.length} openings found`;
+        const grid = document.getElementById("jobsGrid");
+        grid.innerHTML = "";
+        jobs.forEach((job) => {
+          const card = document.createElement("div");
+          card.className = "role-card rounded-2xl p-5 flex flex-col justify-between gap-4";
+          card.innerHTML = `
+            <div>
+              <span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#ffe2d6] text-[#b93b2a] mb-2">
+                ${job.tag || "Live Listing"}
+              </span>
+              <h3 class="font-bold text-base mb-1">${job.title || "Opportunity"}</h3>
+              <p class="text-xs text-[#5d546b] mb-3">${job.employer || "Employer"} • ${job.area || ""}</p>
+              <div class="text-lg font-extrabold text-[#148660] mb-1">${job.pay || ""}</div>
+              <div class="text-xs text-[#5d546b]">🕒 ${job.timing || ""}</div>
+            </div>
+            <button type="button" class="apply-btn w-full py-2.5 rounded-xl bg-[#1c1626] text-[#fff1c9] font-bold text-sm cursor-pointer">
+              Quick Apply
+            </button>
+          `;
+          card.querySelector(".apply-btn").addEventListener("click", (e) => {
+            e.target.textContent = "✓ Applied";
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      if (data.audio_base64) {
+        replyAudio.src = `data:audio/mp3;base64,${data.audio_base64}`;
+      } else {
+        replyAudio.removeAttribute("src");
+      }
+
+      playVoice(lastReplyText, lastLangCode);
+    }
+  </script>
+</body>
+</html>
